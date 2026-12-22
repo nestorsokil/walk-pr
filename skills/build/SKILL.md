@@ -394,7 +394,8 @@ checks what comes back, and owns every decision.
      finding's stage and gets `resolution: fixed`; a dropped finding gets `decision: drop`.
      A fix that touches the code or the proof of a criterion runs step 2 again for that
      criterion.
-   - Push, then step 5 again until green.
+   - Push, answer the fixed findings and resolve their threads as the polish skill's Drive
+     to green step says, then step 5 again until green.
    - `set` with every finding's resolution or decision, `outcome.label` "Round <k> done",
      `outcome.url` = the review link, every stage `done`; one line: the round number, how
      many findings were fixed and how many dropped, and the link. The pane then shows

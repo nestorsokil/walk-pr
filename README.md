@@ -39,8 +39,9 @@ issue in progress when a tracker is connected, branches in a
 worktree and implements commit by commit, each with its own
 focused test; the heavy verification runs once at the end, a draft PR opens and is driven to
 green, then a polish round: a fresh subagent reviews the PR on GitHub as an outside reviewer
-and posts its findings as a review round, the main session fixes what holds, replies to the
-rest, and drives CI green again. Another review round in the pane runs one more.
+and posts its findings as a review round, the main session fixes what holds, replies to every
+finding, resolves the threads it fixed in full, and drives CI green again. Another review round
+in the pane runs one more.
 
 <img width="75%" height="1488" alt="image" src="https://github.com/user-attachments/assets/88391882-0353-4c17-b66a-71acc85aa944" />
 
@@ -53,7 +54,8 @@ rest, and drives CI green again. Another review round in the pane runs one more.
 
 The polish round of the build tour, on any open PR, with no pane and no plan file. A fresh
 subagent reviews the PR as an outside reviewer and posts one COMMENT review. The main session
-fixes each finding that holds, replies to each one it drops, and drives CI to green.
+fixes each finding that holds, replies to every finding, resolves the threads it fixed in full,
+and drives CI to green. Threads of dropped or partly fixed findings stay open.
 
 ## Install
 

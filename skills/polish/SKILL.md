@@ -1,6 +1,6 @@
 ---
 name: polish
-description: Runs polish rounds on an open PR. A fresh subagent reviews the PR as an outside reviewer and posts one COMMENT review on GitHub. The main session then fixes each finding that holds, replies in the thread of each finding it drops, pushes, and drives CI to green. No side pane and no plan file. Trigger on "/walk-pr:polish", "polish this PR", "self-review this PR", "review round", or "run a review round on <PR>".
+description: Runs polish rounds on an open PR. A fresh subagent reviews the PR as an outside reviewer and posts one COMMENT review on GitHub. The main session then fixes each finding that holds, pushes, replies in the thread of each finding, resolves the threads of the findings it fixed in full, and drives CI to green. No side pane and no plan file. Trigger on "/walk-pr:polish", "polish this PR", "self-review this PR", "review round", or "run a review round on <PR>".
 argument-hint: "<PR link or number> [rounds]"
 ---
 
@@ -57,18 +57,33 @@ Spawn one fresh subagent with no conversation context, and wait for it. The brie
 
 ### 2. React (main session)
 
-Handle every returned finding. Leave none without a fix or a reply.
+Handle every returned finding. Every finding gets a reply: a dropped one here, a fixed one after the push in step 3.
 
 - An `issue`, a correct `suggestion`, or an inconsistency in the body or dependencies: fix it in its own commit, with a focused test where one applies.
 - A `nitpick`: fix it when the fix is one line. Otherwise drop it.
 - A finding that is wrong, out of scope, or not worth the change: drop it. Reply in its thread in one or two sentences that say why: `gh api -X POST repos/{owner}/{repo}/pulls/<n>/comments/<id>/replies -f body=...`. For a finding in the review body, reply with one PR comment that covers all of them.
 - A `pre-existing` finding: drop it with a reply, unless the user asks for the fix.
 
+Leave the thread of a dropped finding open.
+
 When a fix changes what the PR does, update the PR body in the same round. Every commit message follows the repo's convention.
 
 ### 3. Drive to green
 
-Push. Watch CI with `gh pr checks <n> --watch`. Fix each failing check in a new commit and push again. Green means every check concluded without failure.
+Push. Then answer each finding you fixed, in its thread, with one sentence that names the change and the pushed commit:
+
+- Fixed in full: resolve the thread after the reply is posted.
+- Fixed in part: say what is left, and leave the thread open.
+- A finding in the review body has no thread. Name its fix in the PR comment that covers the body findings.
+
+Find the thread whose first comment has the finding's comment id, then resolve it. When `hasNextPage` is true, repeat the query with `after: "<endCursor>"`:
+
+```sh
+gh api graphql -F owner={owner} -F repo={repo} -F pr=<n> -f query='query($owner: String!, $repo: String!, $pr: Int!) { repository(owner: $owner, name: $repo) { pullRequest(number: $pr) { reviewThreads(first: 100) { pageInfo { hasNextPage endCursor } nodes { id isResolved comments(first: 1) { nodes { databaseId } } } } } } }'
+gh api graphql -f id=<thread id> -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }'
+```
+
+Watch CI with `gh pr checks <n> --watch`. Fix each failing check in a new commit and push again. Green means every check concluded without failure.
 
 ### 4. Report
 
